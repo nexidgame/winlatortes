@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <declare-styleable name="NumberPicker">
+        <attr name="value" format="integer" />
+        <attr name="minValue" format="integer|float" />
+        <attr name="maxValue" format="integer|float" />
+        <attr name="step" format="integer|float" />
+        <attr name="textSize" format="dimension" />
+    </declare-styleable>
+    <declare-styleable name="SeekBar">
+        <attr name="sbMinValue" format="float" /> <!-- Defines minValue attribute -->
+        <attr name="sbMaxValue" format="float" /> <!-- Defines maxValue attribute -->
+        <attr name="sbStep" format="float" /> <!-- Defines step attribute -->
+        <attr name="sbValue" format="float" /> <!-- Defines value attribute -->
+        <attr name="suffix" format="string" /> <!-- Defines suffix attribute -->
+        <attr name="sbTextSize" format="dimension" /> <!-- Defines textSize attribute -->
+        <attr name="colorSecondary" format="color" /> <!-- Defines colorSecondary attribute -->
+    </declare-styleable>
+
+    <attr name="extraKeysButtonTextColor" format="reference" />
+    <attr name="extraKeysButtonActiveTextColor" format="reference" />
+    <attr name="extraKeysButtonBackgroundColor" format="reference" />
+    <attr name="extraKeysButtonActiveBackgroundColor" format="reference" />
+
+    <!-- Atribut tema: nilai mode biasa (biru, asli) vs mode gelap (GameHub) -->
+    <attr name="ghColorPrimary" format="reference|color" />
+    <attr name="ghColorPrimaryDark" format="reference|color" />
+    <attr name="ghColorAccent" format="reference|color" />
+    <attr name="ghTitleText" format="reference|color" />
+    <attr name="ghToolbar" format="reference|color" />
+    <attr name="ghHeaderBg" format="reference|color" />
+    <attr name="ghNavIcon" format="reference|color" />
+    <attr name="ghNavText" format="reference|color" />
+    <attr name="ghNavItemBg" format="reference" />
+    <attr name="ghDrawerBg" format="reference|color" />
+    <attr name="ghXserverDrawerBg" format="reference|color" />
+    <attr name="ghPrefRow" format="reference" />
+    <attr name="ghListCard" format="reference" />
+    <attr name="ghListPad" format="dimension" />
+    <attr name="ghMenuIcon" format="reference|color" />
+    <attr name="ghFieldText" format="reference|color" />
+    <attr name="ghComboBg" format="reference" />
+    <attr name="ghEditBg" format="reference" />
+    <attr name="ghCheckText" format="reference|color" />
+    <attr name="ghCheckSecondary" format="reference|color" />
+    <attr name="ghVLine" format="reference|color" />
+    <attr name="ghHLine" format="reference|color" />
+    <attr name="ghSep" format="reference|color" />
+    <attr name="ghFieldSetBg" format="reference" />
+    <attr name="ghFSPadH" format="dimension" />
+    <attr name="ghFSPadTop" format="dimension" />
+    <attr name="ghFSPadBottom" format="dimension" />
+    <attr name="ghFSMarginTop" format="dimension" />
+    <attr name="ghLblMarginLeft" format="dimension" />
+    <attr name="ghLblMarginTop" format="dimension" />
+    <attr name="ghLblPadH" format="dimension" />
+    <attr name="ghLblBold" format="integer" />
+    <attr name="ghLblText" format="reference|color" />
+    <attr name="ghLblBg" format="reference|color" />
+    <attr name="ghAffinityLabelBg" format="reference|color" />
+    <attr name="ghAffinityLabelText" format="reference|color" />
+    <attr name="ghDialogLabelBg" format="reference|color" />
+    <attr name="ghTableHeadBg" format="reference" />
+    <attr name="ghTabBg" format="reference" />
+    <attr name="ghBorderedPanel" format="reference" />
+    <attr name="ghPreloaderBg" format="reference" />
+    <attr name="ghToggleSel" format="reference" />
+    <attr name="ghElemLeft" format="reference" />
+    <attr name="ghElemRight" format="reference" />
+    <attr name="ghNumberPickerBg" format="reference" />
+    <attr name="ghSideBtnLeft" format="reference" />
+    <attr name="ghSideBtnRight" format="reference" />
+    <attr name="ghBtnNeutralBg" format="reference" />
+    <attr name="ghBtnPositiveBg" format="reference" />
+    <attr name="ghPopupBg" format="reference" />
+</resources>
