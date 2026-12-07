@@ -13,6 +13,8 @@ import android.graphics.drawable.Icon;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Rect;
 import android.os.Environment;
 import android.text.Editable;
@@ -268,6 +270,81 @@ public class ShortcutsFragment extends Fragment {
         return getString(R.string.gl_play_hours, (int)(minutes / 60), (int)(minutes % 60));
     }
 
+    // ---------------------------------------------------------------
+    // Cover game: ganti lewat menu shortcut (Add cover image / Remove cover image)
+    // ---------------------------------------------------------------
+    private static final int REQ_PICK_COVER = 7421;
+    private Shortcut coverTarget;
+
+    private void pickCover(Shortcut shortcut) {
+        coverTarget = shortcut;
+        Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+        intent.setType("image/*");
+        startActivityForResult(Intent.createChooser(intent, getString(R.string.gl_add_cover)), REQ_PICK_COVER);
+    }
+
+    @Override
+    public void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQ_PICK_COVER || resultCode != Activity.RESULT_OK) return;
+        if (data == null || data.getData() == null || coverTarget == null) return;
+
+        final Shortcut target = coverTarget;
+        final Uri uri = data.getData();
+        final Context appContext = requireContext().getApplicationContext();
+        coverTarget = null;
+
+        // Decode + simpan di thread terpisah supaya UI tidak macet
+        new Thread(() -> {
+            boolean ok = false;
+            try {
+                Bitmap bitmap = decodeScaled(appContext, uri, 640);
+                if (bitmap != null) {
+                    target.saveCustomCoverArt(bitmap);
+                    ok = target.getCoverArt() != null;
+                }
+            }
+            catch (Exception e) {
+                Log.e("ShortcutsFragment", "Failed to set cover image", e);
+            }
+
+            final boolean success = ok;
+            Activity activity = getActivity();
+            if (activity != null) activity.runOnUiThread(() -> {
+                if (!isAdded()) return;
+                Toast.makeText(activity, success ? R.string.gl_cover_saved : R.string.gl_cover_failed, Toast.LENGTH_SHORT).show();
+                loadShortcutsList();
+            });
+        }).start();
+    }
+
+    // Sisi terpanjang dibatasi (mis. 640px) supaya memori tidak boros saat banyak game
+    private static Bitmap decodeScaled(Context context, Uri uri, int maxSide) throws IOException {
+        BitmapFactory.Options bounds = new BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        try (InputStream in = context.getContentResolver().openInputStream(uri)) {
+            BitmapFactory.decodeStream(in, null, bounds);
+        }
+        int side = Math.max(bounds.outWidth, bounds.outHeight);
+        int sample = 1;
+        while (side / (sample * 2) >= maxSide) sample *= 2;
+
+        BitmapFactory.Options opts = new BitmapFactory.Options();
+        opts.inSampleSize = sample;
+        Bitmap bitmap;
+        try (InputStream in = context.getContentResolver().openInputStream(uri)) {
+            bitmap = BitmapFactory.decodeStream(in, null, opts);
+        }
+        if (bitmap == null) return null;
+
+        int max = Math.max(bitmap.getWidth(), bitmap.getHeight());
+        if (max > maxSide) {
+            float f = (float)maxSide / max;
+            bitmap = Bitmap.createScaledBitmap(bitmap, Math.round(bitmap.getWidth() * f), Math.round(bitmap.getHeight() * f), true);
+        }
+        return bitmap;
+    }
+
     private static class GridSpacing extends RecyclerView.ItemDecoration {
         private final int space;
 
@@ -321,7 +398,21 @@ public class ShortcutsFragment extends Fragment {
         @Override
         public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
             final Shortcut item = data.get(position);
-            if (item.icon != null) holder.imageView.setImageBitmap(item.icon);
+            Bitmap cover = item.getCoverArt();
+            if (cover != null) {
+                // Cover penuh (tanpa padding), dipotong rapi mengisi kotak
+                holder.imageView.setPadding(0, 0, 0, 0);
+                holder.imageView.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                holder.imageView.setImageBitmap(cover);
+            }
+            else {
+                // Tidak ada cover: ikon exe di tengah kotak gelap
+                int pad = Math.round(22 * holder.imageView.getResources().getDisplayMetrics().density);
+                holder.imageView.setPadding(pad, pad, pad, pad);
+                holder.imageView.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+                if (item.icon != null) holder.imageView.setImageBitmap(item.icon);
+                else holder.imageView.setImageDrawable(null);
+            }
             holder.title.setText(item.name);
             holder.subtitle.setText(playTimeText(item));
             holder.menuButton.setOnClickListener((v) -> showListItemMenu(v, item));
@@ -339,6 +430,7 @@ public class ShortcutsFragment extends Fragment {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) listItemMenu.setForceShowIcon(true);
 
             listItemMenu.inflate(R.menu.shortcut_popup_menu);
+            listItemMenu.getMenu().findItem(R.id.shortcut_remove_cover).setVisible(shortcut.getCoverArt() != null);
             listItemMenu.setOnMenuItemClickListener((menuItem) -> {
                 int itemId = menuItem.getItemId();
                 if (itemId == R.id.shortcut_settings) {
@@ -379,6 +471,13 @@ public class ShortcutsFragment extends Fragment {
                             }
                         }
                     });
+                }
+                else if (itemId == R.id.shortcut_add_cover) {
+                    pickCover(shortcut);
+                }
+                else if (itemId == R.id.shortcut_remove_cover) {
+                    shortcut.removeCustomCoverArt();
+                    loadShortcutsList();
                 }
                 else if (itemId == R.id.shortcut_add_to_home_screen) {
                     if (shortcut.getExtra("uuid").equals(""))

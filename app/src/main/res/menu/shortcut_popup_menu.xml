@@ -4,5 +4,7 @@
     <item android:id="@+id/shortcut_remove" android:title="@string/remove" android:icon="@drawable/icon_popup_menu_remove" android:iconTint="?attr/ghMenuIcon" />
     <item android:id="@+id/shortcut_export" android:title="Export" android:icon="@android:drawable/ic_menu_share" android:iconTint="?attr/ghMenuIcon" />
     <item android:id="@+id/shortcut_clone_to_container" android:title="Clone" android:icon="@drawable/icon_popup_menu_transfer" android:iconTint="?attr/ghMenuIcon" />
+    <item android:id="@+id/shortcut_add_cover" android:title="@string/gl_add_cover" android:icon="@android:drawable/ic_menu_gallery" android:iconTint="?attr/ghMenuIcon" />
+    <item android:id="@+id/shortcut_remove_cover" android:title="@string/gl_remove_cover" android:icon="@android:drawable/ic_menu_close_clear_cancel" android:iconTint="?attr/ghMenuIcon" />
     <item android:id="@+id/shortcut_properties" android:title="Properties" android:icon="@android:drawable/ic_menu_info_details" android:iconTint="?attr/ghMenuIcon" />
 </menu>

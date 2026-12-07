@@ -17,4 +17,8 @@
         <item quantity="one">%d minute</item>
         <item quantity="other">%d minutes</item>
     </plurals>
+    <string name="gl_add_cover">Add cover image</string>
+    <string name="gl_remove_cover">Remove cover image</string>
+    <string name="gl_cover_saved">Cover image saved.</string>
+    <string name="gl_cover_failed">Failed to set the cover image.</string>
 </resources>
