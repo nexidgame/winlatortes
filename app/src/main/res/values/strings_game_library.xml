@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gl_my_games">My Games</string>
+    <string name="gl_games_count">%1$d games</string>
+    <string name="gl_search">Search</string>
+    <string name="gl_search_hint">Search games</string>
+    <string name="gl_settings">Settings</string>
+    <string name="gl_sort_recent_played">Recently Played</string>
+    <string name="gl_sort_most_played">Most Played</string>
+    <string name="gl_sort_recent_added">Recently Added</string>
+    <string name="gl_sort_name_az">Name A-Z</string>
+    <string name="gl_sort_name_za">Name Z-A</string>
+    <string name="gl_play_never">--</string>
+    <string name="gl_play_less_minute">&lt; 1 minute</string>
+    <string name="gl_play_hours">%1$dh %2$dm</string>
+    <plurals name="gl_minutes">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
+</resources>
