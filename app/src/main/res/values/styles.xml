@@ -65,6 +65,9 @@
         <item name="ghBtnNeutralBg">@drawable/button_neutral</item>
         <item name="ghBtnPositiveBg">@drawable/button_positive</item>
         <item name="ghPopupBg">@drawable/content_dialog_background</item>
+        <item name="ghGameCard">@drawable/gl_card_light</item>
+        <item name="ghGameCover">@drawable/gl_cover_light</item>
+        <item name="ghGameBtn">@drawable/gl_btn_light</item>
     </style>
 
     <!-- Dark Theme -->
@@ -142,6 +145,9 @@
         <item name="ghBtnNeutralBg">@drawable/gh_button_neutral</item>
         <item name="ghBtnPositiveBg">@drawable/gh_button_positive</item>
         <item name="ghPopupBg">@drawable/content_dialog_background_dark</item>
+        <item name="ghGameCard">@drawable/gl_card_dark</item>
+        <item name="ghGameCover">@drawable/gl_cover_dark</item>
+        <item name="ghGameBtn">@drawable/gl_btn_dark</item>
     </style>
 
     <!-- Light Theme Fullscreen -->
