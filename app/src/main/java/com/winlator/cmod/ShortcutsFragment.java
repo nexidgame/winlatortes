@@ -13,12 +13,18 @@ import android.graphics.drawable.Icon;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.graphics.Rect;
 import android.os.Environment;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.util.DisplayMetrics;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
@@ -32,10 +38,10 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.documentfile.provider.DocumentFile;
 import androidx.fragment.app.Fragment;
 import androidx.preference.PreferenceManager;
-import androidx.recyclerview.widget.DividerItemDecoration;
-import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.navigation.NavigationView;
 import com.winlator.cmod.R;
 import com.winlator.cmod.container.Container;
 import com.winlator.cmod.container.ContainerManager;
@@ -59,12 +65,35 @@ import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 
 public class ShortcutsFragment extends Fragment {
+    // Urutan daftar game
+    private static final int SORT_RECENT_PLAYED = 0;
+    private static final int SORT_MOST_PLAYED = 1;
+    private static final int SORT_RECENT_ADDED = 2;
+    private static final int SORT_NAME_AZ = 3;
+    private static final int SORT_NAME_ZA = 4;
+    private static final int[] SORT_LABELS = {
+            R.string.gl_sort_recent_played, R.string.gl_sort_most_played, R.string.gl_sort_recent_added,
+            R.string.gl_sort_name_az, R.string.gl_sort_name_za
+    };
+
+    // Kunci SharedPreferences. Total waktu main memakai data bawaan aplikasi ("playtime_stats").
+    private static final String PREF_SORT = "shortcuts_sort_mode";
+    private static final String PREF_LAST = "gl_last_played_";
+
     private RecyclerView recyclerView;
     private TextView emptyTextView;
+    private TextView countText;
+    private TextView sortText;
+    private EditText searchBox;
     private ContainerManager manager;
+    private ArrayList<Shortcut> allShortcuts = new ArrayList<>();
+    private int sortMode = SORT_RECENT_PLAYED;
+    private String query = "";
+
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -79,18 +108,43 @@ public class ShortcutsFragment extends Fragment {
         ((AppCompatActivity)getActivity()).getSupportActionBar().setTitle(R.string.shortcuts);
     }
 
+    @Override
+    public void onResume() {
+        super.onResume();
+        // Kembali dari game: segarkan urutan & teks waktu main
+        if (manager != null && recyclerView != null) applyFilter();
+    }
+
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
+        View root = inflater.inflate(R.layout.shortcuts_fragment, container, false);
+        recyclerView = root.findViewById(R.id.RecyclerView);
+        emptyTextView = root.findViewById(R.id.TVEmptyText);
+        countText = root.findViewById(R.id.TVGamesCount);
+        sortText = root.findViewById(R.id.TVSort);
+        searchBox = root.findViewById(R.id.ETSearch);
 
+        Context ctx = recyclerView.getContext();
+        recyclerView.setLayoutManager(new GridLayoutManager(ctx, computeSpanCount(ctx)));
+        recyclerView.addItemDecoration(new GridSpacing(Math.round(6 * ctx.getResources().getDisplayMetrics().density)));
 
+        sortMode = prefs().getInt(PREF_SORT, SORT_RECENT_PLAYED);
+        if (sortMode < 0 || sortMode >= SORT_LABELS.length) sortMode = SORT_RECENT_PLAYED;
+        updateSortLabel();
 
-        FrameLayout frameLayout = (FrameLayout)inflater.inflate(R.layout.shortcuts_fragment, container, false);
-        recyclerView = frameLayout.findViewById(R.id.RecyclerView);
-        emptyTextView = frameLayout.findViewById(R.id.TVEmptyText);
-        recyclerView.setLayoutManager(new LinearLayoutManager(recyclerView.getContext()));
-        recyclerView.addItemDecoration(new DividerItemDecoration(recyclerView.getContext(), DividerItemDecoration.VERTICAL));
-        return frameLayout;
+        root.findViewById(R.id.BTSearch).setOnClickListener(v -> toggleSearch());
+        root.findViewById(R.id.BTSettings).setOnClickListener(v -> openSettings());
+        root.findViewById(R.id.LLSort).setOnClickListener(this::showSortMenu);
+        searchBox.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override public void afterTextChanged(Editable s) {
+                query = s.toString().trim().toLowerCase();
+                applyFilter();
+            }
+        });
+        return root;
     }
 
     public void loadShortcutsList() {
@@ -99,11 +153,133 @@ public class ShortcutsFragment extends Fragment {
         // Validate and remove corrupted shortcuts
         shortcuts.removeIf(shortcut -> shortcut == null || shortcut.file == null || shortcut.file.getName().isEmpty());
 
-        recyclerView.setAdapter(new ShortcutsAdapter(shortcuts));
-        if (shortcuts.isEmpty()) emptyTextView.setVisibility(View.VISIBLE);
-        else emptyTextView.setVisibility(View.GONE); // Ensure the empty text view is hidden if there are shortcuts
+        allShortcuts = shortcuts;
+        applyFilter();
     }
 
+    // ---------------------------------------------------------------
+    // Daftar: filter, urutan, grid
+    // ---------------------------------------------------------------
+    private SharedPreferences prefs() {
+        return PreferenceManager.getDefaultSharedPreferences(requireContext());
+    }
+
+    private int computeSpanCount(Context ctx) {
+        DisplayMetrics dm = ctx.getResources().getDisplayMetrics();
+        float widthDp = dm.widthPixels / dm.density;
+        return Math.max(2, (int)(widthDp / 190f));
+    }
+
+    private void applyFilter() {
+        if (recyclerView == null || getContext() == null) return;
+        ArrayList<Shortcut> list = new ArrayList<>();
+        for (Shortcut s : allShortcuts) {
+            if (query.isEmpty() || (s.name != null && s.name.toLowerCase().contains(query))) list.add(s);
+        }
+        Collections.sort(list, comparatorFor(sortMode));
+        recyclerView.setAdapter(new ShortcutsAdapter(list));
+        countText.setText(getString(R.string.gl_games_count, allShortcuts.size()));
+        emptyTextView.setVisibility(list.isEmpty() ? View.VISIBLE : View.GONE);
+    }
+
+    private Comparator<Shortcut> comparatorFor(final int mode) {
+        final SharedPreferences p = prefs();
+        return (a, b) -> {
+            int c;
+            switch (mode) {
+                case SORT_RECENT_PLAYED:
+                    c = Long.compare(p.getLong(PREF_LAST + b.file.getPath(), 0), p.getLong(PREF_LAST + a.file.getPath(), 0));
+                    break;
+                case SORT_MOST_PLAYED:
+                    c = Long.compare(totalPlaytime(b), totalPlaytime(a));
+                    break;
+                case SORT_RECENT_ADDED:
+                    c = Long.compare(b.file.lastModified(), a.file.lastModified());
+                    break;
+                case SORT_NAME_ZA:
+                    return safeName(b).compareToIgnoreCase(safeName(a));
+                default:
+                    return safeName(a).compareToIgnoreCase(safeName(b));
+            }
+            return c != 0 ? c : safeName(a).compareToIgnoreCase(safeName(b));
+        };
+    }
+
+    private static String safeName(Shortcut s) {
+        return s.name == null ? "" : s.name;
+    }
+
+    private void updateSortLabel() {
+        if (sortText != null) sortText.setText(SORT_LABELS[sortMode]);
+    }
+
+    private void showSortMenu(View anchor) {
+        PopupMenu menu = new PopupMenu(requireContext(), anchor);
+        for (int i = 0; i < SORT_LABELS.length; i++) menu.getMenu().add(0, i, i, SORT_LABELS[i]);
+        menu.setOnMenuItemClickListener(item -> {
+            sortMode = item.getItemId();
+            prefs().edit().putInt(PREF_SORT, sortMode).apply();
+            updateSortLabel();
+            applyFilter();
+            return true;
+        });
+        menu.show();
+    }
+
+    private void toggleSearch() {
+        InputMethodManager imm = (InputMethodManager)requireContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (searchBox.getVisibility() == View.VISIBLE) {
+            searchBox.setText("");
+            searchBox.setVisibility(View.GONE);
+            if (imm != null) imm.hideSoftInputFromWindow(searchBox.getWindowToken(), 0);
+        } else {
+            searchBox.setVisibility(View.VISIBLE);
+            searchBox.requestFocus();
+            if (imm != null) imm.showSoftInput(searchBox, InputMethodManager.SHOW_IMPLICIT);
+        }
+    }
+
+    private void openSettings() {
+        Activity activity = getActivity();
+        if (activity == null) return;
+        NavigationView nav = activity.findViewById(R.id.NavigationView);
+        if (nav != null) nav.getMenu().performIdentifierAction(R.id.main_menu_settings, 0);
+    }
+
+    // ---------------------------------------------------------------
+    // Waktu main (data bawaan aplikasi: SharedPreferences "playtime_stats", dalam milidetik)
+    // ---------------------------------------------------------------
+    private long totalPlaytime(Shortcut shortcut) {
+        SharedPreferences stats = requireContext().getSharedPreferences("playtime_stats", Context.MODE_PRIVATE);
+        return stats.getLong(shortcut.name + "_playtime", 0);
+    }
+
+    // Catat kapan game terakhir dibuka (untuk urutan "Recently Played")
+    private void markPlayStart(Shortcut shortcut) {
+        prefs().edit().putLong(PREF_LAST + shortcut.file.getPath(), System.currentTimeMillis()).apply();
+    }
+
+    private String playTimeText(Shortcut shortcut) {
+        long total = totalPlaytime(shortcut);
+        if (total <= 0) return getString(R.string.gl_play_never);
+        long minutes = total / 60000;
+        if (minutes < 1) return getString(R.string.gl_play_less_minute);
+        if (minutes < 60) return getResources().getQuantityString(R.plurals.gl_minutes, (int)minutes, (int)minutes);
+        return getString(R.string.gl_play_hours, (int)(minutes / 60), (int)(minutes % 60));
+    }
+
+    private static class GridSpacing extends RecyclerView.ItemDecoration {
+        private final int space;
+
+        GridSpacing(int space) {
+            this.space = space;
+        }
+
+        @Override
+        public void getItemOffsets(@NonNull Rect outRect, @NonNull View view, @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
+            outRect.set(space, space, space, space);
+        }
+    }
 
     private class ShortcutsAdapter extends RecyclerView.Adapter<ShortcutsAdapter.ViewHolder> {
         private final List<Shortcut> data;
@@ -147,7 +323,7 @@ public class ShortcutsFragment extends Fragment {
             final Shortcut item = data.get(position);
             if (item.icon != null) holder.imageView.setImageBitmap(item.icon);
             holder.title.setText(item.name);
-            holder.subtitle.setText(item.container.getName());
+            holder.subtitle.setText(playTimeText(item));
             holder.menuButton.setOnClickListener((v) -> showListItemMenu(v, item));
             holder.innerArea.setOnClickListener((v) -> runFromShortcut(item));
         }
@@ -249,6 +425,7 @@ public class ShortcutsFragment extends Fragment {
 
         private void runFromShortcut(Shortcut shortcut) {
             Activity activity = getActivity();
+            markPlayStart(shortcut);
 
             if (!XrActivity.isEnabled(getContext())) {
                 Intent intent = new Intent(activity, XServerDisplayActivity.class);
