@@ -74,4 +74,7 @@
     <attr name="ghBtnNeutralBg" format="reference" />
     <attr name="ghBtnPositiveBg" format="reference" />
     <attr name="ghPopupBg" format="reference" />
+    <attr name="ghGameCard" format="reference" />
+    <attr name="ghGameCover" format="reference" />
+    <attr name="ghGameBtn" format="reference" />
 </resources>
