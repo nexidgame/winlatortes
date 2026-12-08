@@ -128,7 +128,16 @@ public class ShortcutsFragment extends Fragment {
         searchBox = root.findViewById(R.id.ETSearch);
 
         Context ctx = recyclerView.getContext();
-        recyclerView.setLayoutManager(new GridLayoutManager(ctx, computeSpanCount(ctx)));
+        final GridLayoutManager gridManager = new GridLayoutManager(ctx, 2);
+        recyclerView.setLayoutManager(gridManager);
+        // Ukuran kartu dibuat tetap (sama seperti portrait); jumlah kartu per baris mengikuti lebar layar,
+        // rata kiri sejajar dengan judul. Dihitung ulang tiap lebar berubah (rotasi, split screen).
+        recyclerView.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            final int width = right - left;
+            if (width <= 0 || width == oldRight - oldLeft) return;
+            v.post(() -> applyGrid(gridManager, width));
+        });
+        applyGrid(gridManager, ctx.getResources().getDisplayMetrics().widthPixels);
         recyclerView.addItemDecoration(new GridSpacing(Math.round(6 * ctx.getResources().getDisplayMetrics().density)));
 
         sortMode = prefs().getInt(PREF_SORT, SORT_RECENT_PLAYED);
@@ -166,10 +175,30 @@ public class ShortcutsFragment extends Fragment {
         return PreferenceManager.getDefaultSharedPreferences(requireContext());
     }
 
-    private int computeSpanCount(Context ctx) {
-        DisplayMetrics dm = ctx.getResources().getDisplayMetrics();
-        float widthDp = dm.widthPixels / dm.density;
-        return Math.max(2, (int)(widthDp / 190f));
+    // Portrait: sama persis seperti semula (kolom melebar mengisi lebar layar, minimal 2).
+    // Landscape: ukuran kartu tetap 174dp + jarak 12dp (186dp), jumlah kartu per baris mengikuti lebar layar,
+    // rata kiri sejajar dengan tulisan "My Games" (10dp padding + 6dp jarak = 16dp); sisa lebar ada di kanan.
+    private void applyGrid(GridLayoutManager manager, int widthPx) {
+        if (recyclerView == null || getContext() == null) return;
+        float density = getResources().getDisplayMetrics().density;
+        int minPad = Math.round(10 * density);
+        boolean landscape = getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+
+        int span, padRight;
+        if (landscape) {
+            int cardOuter = Math.round(186 * density);
+            span = Math.max(2, (widthPx - 2 * minPad) / cardOuter);
+            padRight = Math.max(minPad, widthPx - minPad - span * cardOuter);
+        }
+        else {
+            span = Math.max(2, (int)((widthPx / density) / 190f));
+            padRight = minPad;
+        }
+
+        if (manager.getSpanCount() != span) manager.setSpanCount(span);
+        if (recyclerView.getPaddingLeft() != minPad || recyclerView.getPaddingRight() != padRight) {
+            recyclerView.setPadding(minPad, recyclerView.getPaddingTop(), padRight, recyclerView.getPaddingBottom());
+        }
     }
 
     private void applyFilter() {
