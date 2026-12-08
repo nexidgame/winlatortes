@@ -3,7 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content">
 
-    <!-- Kartu game: cover di atas, judul, lalu waktu main -->
+    <!-- Kartu game (ukuran mengikuti GameHub): cover 616:353 di atas, judul, lalu waktu main -->
     <LinearLayout
         android:id="@+id/LLInnerArea"
         android:layout_width="match_parent"
@@ -12,24 +12,23 @@
         android:clickable="true"
         android:focusable="true"
         android:orientation="vertical"
-        android:padding="8dp">
+        android:padding="4dp">
 
-        <ImageView
+        <com.winlator.cmod.widget.RatioImageView
             android:id="@+id/ImageView"
             android:layout_width="match_parent"
-            android:layout_height="112dp"
+            android:layout_height="wrap_content"
             android:background="?attr/ghGameCover"
             android:clipToOutline="true"
-            android:padding="22dp"
-            android:scaleType="centerInside" />
+            android:scaleType="centerCrop" />
 
         <TextView
             android:id="@+id/TVTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginLeft="6dp"
-            android:layout_marginTop="10dp"
-            android:layout_marginRight="6dp"
+            android:layout_marginLeft="8dp"
+            android:layout_marginTop="6dp"
+            android:layout_marginRight="4dp"
             android:ellipsize="end"
             android:maxLines="1"
             android:textColor="?attr/ghTitleText"
@@ -40,12 +39,12 @@
             android:id="@+id/TVSubtitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginLeft="6dp"
-            android:layout_marginTop="4dp"
-            android:layout_marginRight="6dp"
-            android:layout_marginBottom="4dp"
+            android:layout_marginLeft="8dp"
+            android:layout_marginTop="1dp"
+            android:layout_marginRight="4dp"
+            android:layout_marginBottom="2dp"
             android:drawableLeft="@drawable/ic_gl_controller"
-            android:drawablePadding="6dp"
+            android:drawablePadding="4dp"
             android:drawableTint="?android:attr/textColorSecondary"
             android:ellipsize="end"
             android:gravity="center_vertical"
@@ -57,12 +56,12 @@
     <!-- Tombol menu (pengaturan, hapus, dll) di pojok kanan atas cover -->
     <ImageButton
         android:id="@+id/BTMenu"
-        android:layout_width="30dp"
-        android:layout_height="30dp"
+        android:layout_width="26dp"
+        android:layout_height="26dp"
         android:layout_gravity="top|end"
-        android:layout_margin="14dp"
+        android:layout_margin="8dp"
         android:background="@drawable/gl_menu_scrim"
-        android:padding="5dp"
+        android:padding="4dp"
         android:scaleType="centerInside"
         android:src="@drawable/icon_list_item_menu"
         android:tint="#ffffff" />

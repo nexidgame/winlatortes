@@ -21,6 +21,7 @@ import android.text.Editable;
 import android.text.TextWatcher;
 import android.util.DisplayMetrics;
 import android.util.Log;
+import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -30,6 +31,7 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.PopupMenu;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -90,6 +92,14 @@ public class ShortcutsFragment extends Fragment {
     private TextView emptyTextView;
     private TextView countText;
     private TextView sortText;
+    private TextView titleText;
+    private View titleLine;
+    private View headerRow;
+    private ImageButton btnSearch;
+    private ImageButton btnSettings;
+    private View sortLayout;
+    private ImageView sortIcon;
+    private Boolean lastLandscape = null;
     private EditText searchBox;
     private ContainerManager manager;
     private ArrayList<Shortcut> allShortcuts = new ArrayList<>();
@@ -126,6 +136,13 @@ public class ShortcutsFragment extends Fragment {
         countText = root.findViewById(R.id.TVGamesCount);
         sortText = root.findViewById(R.id.TVSort);
         searchBox = root.findViewById(R.id.ETSearch);
+        titleText = root.findViewById(R.id.TVGamesTitle);
+        titleLine = root.findViewById(R.id.VTitleLine);
+        headerRow = root.findViewById(R.id.LLGamesHeader);
+        btnSearch = root.findViewById(R.id.BTSearch);
+        btnSettings = root.findViewById(R.id.BTSettings);
+        sortLayout = root.findViewById(R.id.LLSort);
+        sortIcon = root.findViewById(R.id.IVSortIcon);
 
         Context ctx = recyclerView.getContext();
         final GridLayoutManager gridManager = new GridLayoutManager(ctx, 2);
@@ -175,30 +192,79 @@ public class ShortcutsFragment extends Fragment {
         return PreferenceManager.getDefaultSharedPreferences(requireContext());
     }
 
-    // Portrait: sama persis seperti semula (kolom melebar mengisi lebar layar, minimal 2).
-    // Landscape: ukuran kartu tetap 174dp + jarak 12dp (186dp), jumlah kartu per baris mengikuti lebar layar,
-    // rata kiri sejajar dengan tulisan "My Games" (10dp padding + 6dp jarak = 16dp); sisa lebar ada di kanan.
+    // Ukuran mengikuti GameHub.
+    // Portrait: kolom melebar mengisi lebar layar (minimal 2) -> kartu sekitar 174dp.
+    // Landscape: kartu tetap 142dp + jarak 12dp, margin kiri 24dp sejajar judul, jumlah kartu per baris mengikuti lebar layar.
     private void applyGrid(GridLayoutManager manager, int widthPx) {
         if (recyclerView == null || getContext() == null) return;
         float density = getResources().getDisplayMetrics().density;
         int minPad = Math.round(10 * density);
         boolean landscape = getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
 
-        int span, padRight;
+        int span, padLeft, padRight;
         if (landscape) {
-            int cardOuter = Math.round(186 * density);
-            span = Math.max(2, (widthPx - 2 * minPad) / cardOuter);
-            padRight = Math.max(minPad, widthPx - minPad - span * cardOuter);
+            int cardOuter = Math.round(154 * density);
+            padLeft = Math.round(18 * density);
+            span = Math.max(2, (widthPx - padLeft - minPad + Math.round(3 * density)) / cardOuter);
+            padRight = Math.max(minPad, widthPx - padLeft - span * cardOuter);
         }
         else {
             span = Math.max(2, (int)((widthPx / density) / 190f));
+            padLeft = minPad;
             padRight = minPad;
         }
 
         if (manager.getSpanCount() != span) manager.setSpanCount(span);
-        if (recyclerView.getPaddingLeft() != minPad || recyclerView.getPaddingRight() != padRight) {
-            recyclerView.setPadding(minPad, recyclerView.getPaddingTop(), padRight, recyclerView.getPaddingBottom());
+        if (recyclerView.getPaddingLeft() != padLeft || recyclerView.getPaddingRight() != padRight) {
+            recyclerView.setPadding(padLeft, recyclerView.getPaddingTop(), padRight, recyclerView.getPaddingBottom());
         }
+
+        if (lastLandscape == null || lastLandscape != landscape) {
+            lastLandscape = landscape;
+            applyHeaderStyle(landscape);
+            if (recyclerView.getAdapter() != null) recyclerView.getAdapter().notifyDataSetChanged();
+        }
+    }
+
+    private int dp(float value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private static void setMargins(View view, int left, int top, int right, int bottom) {
+        ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams)view.getLayoutParams();
+        lp.setMargins(left, top, right, bottom);
+        view.setLayoutParams(lp);
+    }
+
+    // Header: portrait = "My Games 5 games" + tombol; landscape = judul seukuran "PC Games" (tanpa jumlah game) + tombol
+    private void applyHeaderStyle(boolean land) {
+        if (headerRow == null) return;
+        headerRow.setPadding(dp(land ? 24 : 16), dp(land ? 10 : 14), dp(16), dp(land ? 7 : 10));
+        titleText.setTextSize(TypedValue.COMPLEX_UNIT_SP, land ? 17f : 18f);
+        countText.setVisibility(land ? View.GONE : View.VISIBLE);
+        titleLine.setVisibility(land ? View.VISIBLE : View.GONE);
+
+        int button = dp(land ? 25 : 27);
+        int pad = dp(land ? 6.5f : 7f);
+        int gap = dp(land ? 4 : 8);
+        for (ImageButton b : new ImageButton[] {btnSearch, btnSettings}) {
+            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams)b.getLayoutParams();
+            lp.width = button;
+            lp.height = button;
+            b.setLayoutParams(lp);
+            b.setPadding(pad, pad, pad, pad);
+        }
+        setMargins(btnSettings, gap, 0, 0, 0);
+        setMargins(sortLayout, gap, 0, 0, 0);
+        ViewGroup.LayoutParams sp = sortLayout.getLayoutParams();
+        sp.height = button;
+        sortLayout.setLayoutParams(sp);
+        sortLayout.setPadding(dp(land ? 8 : 9), 0, dp(land ? 7 : 8), 0);
+        sortText.setTextSize(TypedValue.COMPLEX_UNIT_SP, land ? 11.5f : 12f);
+        ViewGroup.LayoutParams ip = sortIcon.getLayoutParams();
+        ip.width = dp(land ? 13 : 14);
+        ip.height = dp(land ? 13 : 14);
+        sortIcon.setLayoutParams(ip);
     }
 
     private void applyFilter() {
@@ -436,13 +502,16 @@ public class ShortcutsFragment extends Fragment {
             }
             else {
                 // Tidak ada cover: ikon exe di tengah kotak gelap
-                int pad = Math.round(22 * holder.imageView.getResources().getDisplayMetrics().density);
+                int pad = dp(20);
                 holder.imageView.setPadding(pad, pad, pad, pad);
                 holder.imageView.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
                 if (item.icon != null) holder.imageView.setImageBitmap(item.icon);
                 else holder.imageView.setImageDrawable(null);
             }
             holder.title.setText(item.name);
+            boolean land = getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+            setMargins(holder.title, dp(8), dp(land ? 8 : 6), dp(4), 0);
+            setMargins(holder.subtitle, dp(8), dp(land ? 6 : 1), dp(4), dp(land ? 7 : 2));
             holder.subtitle.setText(playTimeText(item));
             holder.menuButton.setOnClickListener((v) -> showListItemMenu(v, item));
             holder.innerArea.setOnClickListener((v) -> runFromShortcut(item));
