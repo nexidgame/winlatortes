@@ -42,17 +42,6 @@
                     android:textColor="?attr/ghTitleText"
                     android:textSize="18sp"
                     android:textStyle="bold" />
-
-                <!-- Garis kecil di bawah judul (hanya landscape, seperti tab "PC Games") -->
-                <View
-                    android:id="@+id/VTitleLine"
-                    android:layout_width="14dp"
-                    android:layout_height="3dp"
-                    android:layout_gravity="bottom|center_horizontal"
-                    android:layout_marginBottom="-6dp"
-                    android:background="@drawable/gl_title_line"
-                    android:backgroundTint="?attr/ghTitleText"
-                    android:visibility="gone" />
             </FrameLayout>
 
             <TextView

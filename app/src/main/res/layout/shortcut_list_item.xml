@@ -42,15 +42,16 @@
             android:layout_marginLeft="8dp"
             android:layout_marginTop="1dp"
             android:layout_marginRight="4dp"
-            android:layout_marginBottom="2dp"
+            android:layout_marginBottom="1dp"
             android:drawableLeft="@drawable/ic_gl_controller"
-            android:drawablePadding="4dp"
+            android:drawablePadding="5dp"
             android:drawableTint="?android:attr/textColorSecondary"
             android:ellipsize="end"
             android:gravity="center_vertical"
+            android:includeFontPadding="false"
             android:maxLines="1"
             android:textColor="?android:attr/textColorSecondary"
-            android:textSize="14sp" />
+            android:textSize="13sp" />
     </LinearLayout>
 
     <!-- Tombol menu (pengaturan, hapus, dll) di pojok kanan atas cover -->

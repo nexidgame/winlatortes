@@ -93,7 +93,6 @@ public class ShortcutsFragment extends Fragment {
     private TextView countText;
     private TextView sortText;
     private TextView titleText;
-    private View titleLine;
     private View headerRow;
     private ImageButton btnSearch;
     private ImageButton btnSettings;
@@ -137,7 +136,6 @@ public class ShortcutsFragment extends Fragment {
         sortText = root.findViewById(R.id.TVSort);
         searchBox = root.findViewById(R.id.ETSearch);
         titleText = root.findViewById(R.id.TVGamesTitle);
-        titleLine = root.findViewById(R.id.VTitleLine);
         headerRow = root.findViewById(R.id.LLGamesHeader);
         btnSearch = root.findViewById(R.id.BTSearch);
         btnSettings = root.findViewById(R.id.BTSettings);
@@ -242,7 +240,6 @@ public class ShortcutsFragment extends Fragment {
         headerRow.setPadding(dp(land ? 24 : 16), dp(land ? 10 : 14), dp(16), dp(land ? 7 : 10));
         titleText.setTextSize(TypedValue.COMPLEX_UNIT_SP, land ? 17f : 18f);
         countText.setVisibility(land ? View.GONE : View.VISIBLE);
-        titleLine.setVisibility(land ? View.VISIBLE : View.GONE);
 
         int button = dp(land ? 25 : 27);
         int pad = dp(land ? 6.5f : 7f);
@@ -511,7 +508,7 @@ public class ShortcutsFragment extends Fragment {
             holder.title.setText(item.name);
             boolean land = getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
             setMargins(holder.title, dp(8), dp(land ? 8 : 6), dp(4), 0);
-            setMargins(holder.subtitle, dp(8), dp(land ? 6 : 1), dp(4), dp(land ? 7 : 2));
+            setMargins(holder.subtitle, dp(8), dp(land ? 6 : 1), dp(4), dp(land ? 6 : 1));
             holder.subtitle.setText(playTimeText(item));
             holder.menuButton.setOnClickListener((v) -> showListItemMenu(v, item));
             holder.innerArea.setOnClickListener((v) -> runFromShortcut(item));
