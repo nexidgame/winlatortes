@@ -13,10 +13,8 @@
     <string name="gl_play_never">--</string>
     <string name="gl_play_less_minute">&lt; 1 minute</string>
     <string name="gl_play_hours">%1$dh %2$dm</string>
-    <plurals name="gl_minutes">
-        <item quantity="one">%d minute</item>
-        <item quantity="other">%d minutes</item>
-    </plurals>
+    <string name="gl_play_minute">%d minute</string>
+    <string name="gl_play_minutes">%d minutes</string>
     <string name="gl_add_cover">Add cover image</string>
     <string name="gl_remove_cover">Remove cover image</string>
     <string name="gl_cover_saved">Cover image saved.</string>

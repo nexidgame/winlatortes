@@ -27,22 +27,16 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <FrameLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:clipChildren="false">
-
-                <TextView
-                    android:id="@+id/TVGamesTitle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:text="@string/gl_my_games"
-                    android:textColor="?attr/ghTitleText"
-                    android:textSize="18sp"
-                    android:textStyle="bold" />
-            </FrameLayout>
+            <TextView
+            android:id="@+id/TVGamesTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/gl_my_games"
+            android:textColor="?attr/ghTitleText"
+            android:textSize="17.5sp"
+            android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/TVGamesCount"
@@ -61,7 +55,7 @@
             android:layout_height="27dp"
             android:background="?attr/ghGameBtn"
             android:contentDescription="@string/gl_search"
-            android:padding="7dp"
+            android:padding="5dp"
             android:scaleType="centerInside"
             android:src="@drawable/ic_gl_search"
             android:tint="?attr/ghMenuIcon" />
@@ -73,9 +67,9 @@
             android:layout_marginLeft="8dp"
             android:background="?attr/ghGameBtn"
             android:contentDescription="@string/gl_settings"
-            android:padding="7dp"
+            android:padding="6dp"
             android:scaleType="centerInside"
-            android:src="@drawable/icon_settings"
+            android:src="@drawable/ic_gl_settings"
             android:tint="?attr/ghMenuIcon" />
 
         <LinearLayout
@@ -88,13 +82,13 @@
             android:focusable="true"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingLeft="9dp"
-            android:paddingRight="8dp">
+            android:paddingLeft="6dp"
+            android:paddingRight="7dp">
 
             <ImageView
                 android:id="@+id/IVSortIcon"
-                android:layout_width="14dp"
-                android:layout_height="14dp"
+                android:layout_width="19dp"
+                android:layout_height="19dp"
                 android:src="@drawable/ic_gl_sort"
                 android:tint="?attr/ghMenuIcon" />
 
@@ -102,10 +96,10 @@
                 android:id="@+id/TVSort"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginLeft="5dp"
+                android:layout_marginLeft="2dp"
                 android:maxLines="1"
                 android:textColor="?attr/ghFieldText"
-                android:textSize="12sp" />
+                android:textSize="12.2sp" />
         </LinearLayout>
     </LinearLayout>
 

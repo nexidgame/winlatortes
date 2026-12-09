@@ -237,30 +237,31 @@ public class ShortcutsFragment extends Fragment {
     // Header: portrait = "My Games 5 games" + tombol; landscape = judul seukuran "PC Games" (tanpa jumlah game) + tombol
     private void applyHeaderStyle(boolean land) {
         if (headerRow == null) return;
-        headerRow.setPadding(dp(land ? 24 : 16), dp(land ? 10 : 14), dp(16), dp(land ? 7 : 10));
-        titleText.setTextSize(TypedValue.COMPLEX_UNIT_SP, land ? 17f : 18f);
+        headerRow.setPadding(dp(land ? 24 : 16), dp(land ? 10 : 14), dp(land ? 13 : 16), dp(land ? 7 : 10));
+        titleText.setTextSize(TypedValue.COMPLEX_UNIT_SP, land ? 16.5f : 17.5f);
         countText.setVisibility(land ? View.GONE : View.VISIBLE);
 
         int button = dp(land ? 25 : 27);
-        int pad = dp(land ? 6.5f : 7f);
         int gap = dp(land ? 4 : 8);
-        for (ImageButton b : new ImageButton[] {btnSearch, btnSettings}) {
-            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams)b.getLayoutParams();
+        ImageButton[] buttons = {btnSearch, btnSettings};
+        int[] pads = {dp(land ? 4.3f : 5), dp(land ? 5 : 6)};   // ikon cari & ikon pengaturan punya ukuran visual berbeda
+        for (int i = 0; i < buttons.length; i++) {
+            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams)buttons[i].getLayoutParams();
             lp.width = button;
             lp.height = button;
-            b.setLayoutParams(lp);
-            b.setPadding(pad, pad, pad, pad);
+            buttons[i].setLayoutParams(lp);
+            buttons[i].setPadding(pads[i], pads[i], pads[i], pads[i]);
         }
         setMargins(btnSettings, gap, 0, 0, 0);
         setMargins(sortLayout, gap, 0, 0, 0);
         ViewGroup.LayoutParams sp = sortLayout.getLayoutParams();
         sp.height = button;
         sortLayout.setLayoutParams(sp);
-        sortLayout.setPadding(dp(land ? 8 : 9), 0, dp(land ? 7 : 8), 0);
-        sortText.setTextSize(TypedValue.COMPLEX_UNIT_SP, land ? 11.5f : 12f);
+        sortLayout.setPadding(dp(6), 0, dp(7), 0);
+        sortText.setTextSize(TypedValue.COMPLEX_UNIT_SP, land ? 11.9f : 12.2f);
         ViewGroup.LayoutParams ip = sortIcon.getLayoutParams();
-        ip.width = dp(land ? 13 : 14);
-        ip.height = dp(land ? 13 : 14);
+        ip.width = dp(land ? 17 : 19);
+        ip.height = dp(land ? 17 : 19);
         sortIcon.setLayoutParams(ip);
     }
 
@@ -358,7 +359,7 @@ public class ShortcutsFragment extends Fragment {
         if (total <= 0) return getString(R.string.gl_play_never);
         long minutes = total / 60000;
         if (minutes < 1) return getString(R.string.gl_play_less_minute);
-        if (minutes < 60) return getResources().getQuantityString(R.plurals.gl_minutes, (int)minutes, (int)minutes);
+        if (minutes < 60) return getString(minutes == 1 ? R.string.gl_play_minute : R.string.gl_play_minutes, (int)minutes);
         return getString(R.string.gl_play_hours, (int)(minutes / 60), (int)(minutes % 60));
     }
 
