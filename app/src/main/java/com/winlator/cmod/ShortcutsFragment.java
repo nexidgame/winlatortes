@@ -16,6 +16,8 @@ import android.os.Bundle;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Rect;
+import android.graphics.LinearGradient;
+import android.graphics.Shader;
 import android.os.Environment;
 import android.os.SystemClock;
 import android.text.Editable;
@@ -233,16 +235,14 @@ public class ShortcutsFragment extends Fragment {
     }
 
     // Teks berjalan tanpa jeda hanya untuk kartu terpilih; nama panjang di kartu lain memudar di ujung
-    private static void applyMarquee(final TextView title, final String name, boolean on) {
+    private static void applyMarquee(final TextView title, final String name, final boolean on) {
         title.setTag(null);   // hentikan animasi sebelumnya
         title.setSingleLine(true);
         title.setHorizontallyScrolling(true);
         title.setEllipsize(null);   // tanpa "..."
         title.setText(name);
         title.scrollTo(0, 0);
-        title.setHorizontalFadingEdgeEnabled(true);   // nama panjang selalu memudar di tepi
-        title.setFadingEdgeLength(Math.round(16 * title.getResources().getDisplayMetrics().density));
-        if (!on) return;
+        title.getPaint().setShader(null);
 
         Runnable scroller = new Runnable() {
             private float loop = 0;
@@ -251,6 +251,10 @@ public class ShortcutsFragment extends Fragment {
             @Override
             public void run() {
                 if (title.getTag() != this) return;
+                if (!on) {
+                    fadeRight(title, 0);
+                    return;
+                }
                 if (loop == 0) {
                     int space = title.getWidth() - title.getCompoundPaddingLeft() - title.getCompoundPaddingRight();
                     if (space > 0) {
@@ -264,13 +268,26 @@ public class ShortcutsFragment extends Fragment {
                     }
                 } else {
                     float speed = 30 * title.getResources().getDisplayMetrics().density / 1000f;   // 30dp per detik
-                    title.scrollTo((int)(((SystemClock.uptimeMillis() - start) * speed) % loop), 0);
+                    int x = (int)(((SystemClock.uptimeMillis() - start) * speed) % loop);
+                    fadeRight(title, x);
+                    title.scrollTo(x, 0);
                 }
                 title.postOnAnimation(this);
             }
         };
         title.setTag(scroller);
         title.post(scroller);
+    }
+
+    // Pudar hanya di sisi kanan, dan hanya kalau namanya lebih panjang dari tempatnya
+    private static void fadeRight(TextView title, int scrollX) {
+        int space = title.getWidth() - title.getCompoundPaddingLeft() - title.getCompoundPaddingRight();
+        if (space <= 0 || title.getPaint().measureText(title.getText().toString()) <= space) return;
+        float end = scrollX + space;
+        float fade = 16 * title.getResources().getDisplayMetrics().density;
+        int color = title.getCurrentTextColor();
+        title.getPaint().setShader(new LinearGradient(end - fade, 0, end, 0, color, color & 0x00FFFFFF, Shader.TileMode.CLAMP));
+        title.invalidate();
     }
 
     private int dp(float value) {
