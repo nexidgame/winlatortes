@@ -26,7 +26,6 @@ import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
-import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
@@ -538,29 +537,10 @@ public class ShortcutsFragment extends Fragment {
             holder.menuButton.setOnClickListener((v) -> showListItemMenu(v, item));
             holder.innerArea.setOnClickListener((v) -> runFromShortcut(item));
 
-            // Sentuh kartu (ketukan, bukan menggulir) -> judulnya mulai berjalan, kartu lain berhenti
-            final int touchSlop = ViewConfiguration.get(holder.innerArea.getContext()).getScaledTouchSlop();
-            holder.innerArea.setOnTouchListener(new View.OnTouchListener() {
-                private float downX, downY;
-                private boolean moved;
-
-                @Override
-                public boolean onTouch(View v, MotionEvent event) {
-                    switch (event.getActionMasked()) {
-                        case MotionEvent.ACTION_DOWN:
-                            downX = event.getRawX();
-                            downY = event.getRawY();
-                            moved = false;
-                            break;
-                        case MotionEvent.ACTION_MOVE:
-                            if (Math.abs(event.getRawX() - downX) > touchSlop || Math.abs(event.getRawY() - downY) > touchSlop) moved = true;
-                            break;
-                        case MotionEvent.ACTION_UP:
-                            if (!moved) selectGame(item);
-                            break;
-                    }
-                    return false;   // klik (jalankan game) tetap diproses seperti biasa
-                }
+            // Begitu kartu disentuh, judulnya langsung berjalan, kartu lain berhenti
+            holder.innerArea.setOnTouchListener((v, event) -> {
+                if (event.getActionMasked() == MotionEvent.ACTION_DOWN) selectGame(item);
+                return false;   // klik (jalankan game) tetap diproses seperti biasa
             });
         }
 
