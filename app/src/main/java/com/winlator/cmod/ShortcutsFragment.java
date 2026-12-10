@@ -20,7 +20,6 @@ import android.os.Environment;
 import android.os.SystemClock;
 import android.text.Editable;
 import android.text.TextWatcher;
-import android.text.TextUtils;
 import android.util.DisplayMetrics;
 import android.util.Log;
 import android.util.TypedValue;
@@ -233,15 +232,15 @@ public class ShortcutsFragment extends Fragment {
         }
     }
 
-    // Teks berjalan tanpa jeda hanya untuk kartu terpilih; kartu lain dipotong dengan "..."
+    // Teks berjalan tanpa jeda hanya untuk kartu terpilih; nama panjang di kartu lain memudar di ujung
     private static void applyMarquee(final TextView title, final String name, boolean on) {
         title.setTag(null);   // hentikan animasi sebelumnya
         title.setSingleLine(true);
-        title.setHorizontallyScrolling(on);
-        title.setEllipsize(on ? null : TextUtils.TruncateAt.END);
+        title.setHorizontallyScrolling(true);
+        title.setEllipsize(null);   // tanpa "..."
         title.setText(name);
         title.scrollTo(0, 0);
-        title.setHorizontalFadingEdgeEnabled(on);   // tepi teks memudar seperti di video
+        title.setHorizontalFadingEdgeEnabled(true);   // nama panjang selalu memudar di tepi
         title.setFadingEdgeLength(Math.round(16 * title.getResources().getDisplayMetrics().density));
         if (!on) return;
 
@@ -264,7 +263,7 @@ public class ShortcutsFragment extends Fragment {
                         start = SystemClock.uptimeMillis();
                     }
                 } else {
-                    float speed = 30 * title.getResources().getDisplayMetrics().density / 1000f;   // 30dp per detik
+                    float speed = 29 * title.getResources().getDisplayMetrics().density / 1000f;   // 29dp per detik
                     title.scrollTo((int)(((SystemClock.uptimeMillis() - start) * speed) % loop), 0);
                 }
                 title.postOnAnimation(this);
