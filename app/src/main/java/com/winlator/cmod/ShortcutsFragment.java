@@ -263,7 +263,7 @@ public class ShortcutsFragment extends Fragment {
                         start = SystemClock.uptimeMillis();
                     }
                 } else {
-                    float speed = 29 * title.getResources().getDisplayMetrics().density / 1000f;   // 29dp per detik
+                    float speed = 30 * title.getResources().getDisplayMetrics().density / 1000f;   // 30dp per detik
                     title.scrollTo((int)(((SystemClock.uptimeMillis() - start) * speed) % loop), 0);
                 }
                 title.postOnAnimation(this);
