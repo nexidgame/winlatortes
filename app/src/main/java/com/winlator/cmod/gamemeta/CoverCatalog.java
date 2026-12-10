@@ -22,7 +22,7 @@ import java.util.Locale;
  */
 public class CoverCatalog {
     // GANTI dengan alamat catalog.json di repo katalog Anda (repo harus publik)
-    public static final String CATALOG_URL = "https://raw.githubusercontent.com/GANTI_USER/GANTI_REPO/main/catalog.json";
+    public static final String CATALOG_URL = "https://raw.githubusercontent.com/nexidgame/winlator_thumbs/main/catalog.json";
 
     private static final String TAG = "CoverCatalog";
     private static final long REFRESH_MS = 12L * 60 * 60 * 1000;
