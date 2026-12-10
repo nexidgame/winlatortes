@@ -19,11 +19,14 @@ import android.graphics.Rect;
 import android.os.Environment;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.text.TextUtils;
 import android.util.DisplayMetrics;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.LayoutInflater;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
@@ -99,6 +102,11 @@ public class ShortcutsFragment extends Fragment {
     private View sortLayout;
     private ImageView sortIcon;
     private Boolean lastLandscape = null;
+
+    // Judul game yang panjang berjalan (marquee) pada kartu yang terakhir disentuh; pilihan disimpan
+    // sehingga tetap berjalan setelah game dimainkan / aplikasi ditutup dan dibuka lagi.
+    private static final String PREF_MARQUEE = "gl_marquee_path";
+    private String selectedPath;
     private EditText searchBox;
     private ContainerManager manager;
     private ArrayList<Shortcut> allShortcuts = new ArrayList<>();
@@ -141,6 +149,7 @@ public class ShortcutsFragment extends Fragment {
         btnSettings = root.findViewById(R.id.BTSettings);
         sortLayout = root.findViewById(R.id.LLSort);
         sortIcon = root.findViewById(R.id.IVSortIcon);
+        selectedPath = prefs().getString(PREF_MARQUEE, null);
 
         Context ctx = recyclerView.getContext();
         final GridLayoutManager gridManager = new GridLayoutManager(ctx, 2);
@@ -222,6 +231,15 @@ public class ShortcutsFragment extends Fragment {
             applyHeaderStyle(landscape);
             if (recyclerView.getAdapter() != null) recyclerView.getAdapter().notifyDataSetChanged();
         }
+    }
+
+    // Teks berjalan hanya untuk kartu terpilih; kartu lain dipotong dengan "..." seperti biasa
+    private static void applyMarquee(TextView title, boolean on) {
+        title.setSingleLine(true);
+        title.setHorizontallyScrolling(true);
+        title.setEllipsize(on ? TextUtils.TruncateAt.MARQUEE : TextUtils.TruncateAt.END);
+        title.setMarqueeRepeatLimit(-1);
+        title.setSelected(on);
     }
 
     private int dp(float value) {
@@ -460,6 +478,7 @@ public class ShortcutsFragment extends Fragment {
             private final TextView title;
             private final TextView subtitle;
             private final View innerArea;
+            private Shortcut shortcut;
 
             private ViewHolder(View view) {
                 super(view);
@@ -485,6 +504,9 @@ public class ShortcutsFragment extends Fragment {
         public void onViewRecycled(@NonNull ViewHolder holder) {
             holder.menuButton.setOnClickListener(null);
             holder.innerArea.setOnClickListener(null);
+            holder.innerArea.setOnTouchListener(null);
+            holder.title.setSelected(false);
+            holder.shortcut = null;
             super.onViewRecycled(holder);
         }
 
@@ -507,12 +529,55 @@ public class ShortcutsFragment extends Fragment {
                 else holder.imageView.setImageDrawable(null);
             }
             holder.title.setText(item.name);
+            holder.shortcut = item;
+            applyMarquee(holder.title, item.file.getPath().equals(selectedPath));
             boolean land = getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
             setMargins(holder.title, dp(8), dp(land ? 8 : 6), dp(4), 0);
             setMargins(holder.subtitle, dp(8), dp(land ? 6 : 1), dp(4), dp(land ? 6 : 1));
             holder.subtitle.setText(playTimeText(item));
             holder.menuButton.setOnClickListener((v) -> showListItemMenu(v, item));
             holder.innerArea.setOnClickListener((v) -> runFromShortcut(item));
+
+            // Sentuh kartu (ketukan, bukan menggulir) -> judulnya mulai berjalan, kartu lain berhenti
+            final int touchSlop = ViewConfiguration.get(holder.innerArea.getContext()).getScaledTouchSlop();
+            holder.innerArea.setOnTouchListener(new View.OnTouchListener() {
+                private float downX, downY;
+                private boolean moved;
+
+                @Override
+                public boolean onTouch(View v, MotionEvent event) {
+                    switch (event.getActionMasked()) {
+                        case MotionEvent.ACTION_DOWN:
+                            downX = event.getRawX();
+                            downY = event.getRawY();
+                            moved = false;
+                            break;
+                        case MotionEvent.ACTION_MOVE:
+                            if (Math.abs(event.getRawX() - downX) > touchSlop || Math.abs(event.getRawY() - downY) > touchSlop) moved = true;
+                            break;
+                        case MotionEvent.ACTION_UP:
+                            if (!moved) selectGame(item);
+                            break;
+                    }
+                    return false;   // klik (jalankan game) tetap diproses seperti biasa
+                }
+            });
+        }
+
+        private void selectGame(Shortcut shortcut) {
+            String path = shortcut.file.getPath();
+            if (path.equals(selectedPath)) return;
+            selectedPath = path;
+            prefs().edit().putString(PREF_MARQUEE, path).apply();
+
+            // Perbarui kartu yang sedang terlihat: yang lama berhenti, yang baru mulai berjalan
+            for (int i = 0; i < recyclerView.getChildCount(); i++) {
+                RecyclerView.ViewHolder vh = recyclerView.getChildViewHolder(recyclerView.getChildAt(i));
+                if (vh instanceof ViewHolder) {
+                    ViewHolder holder = (ViewHolder)vh;
+                    if (holder.shortcut != null) applyMarquee(holder.title, holder.shortcut.file.getPath().equals(selectedPath));
+                }
+            }
         }
 
         @Override
