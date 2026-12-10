@@ -51,6 +51,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.navigation.NavigationView;
 import com.winlator.cmod.R;
+import com.winlator.cmod.gamemeta.GameMetaManager;
 import com.winlator.cmod.container.Container;
 import com.winlator.cmod.container.ContainerManager;
 import com.winlator.cmod.container.Shortcut;
@@ -113,6 +114,22 @@ public class ShortcutsFragment extends Fragment {
     private ArrayList<Shortcut> allShortcuts = new ArrayList<>();
     private int sortMode = SORT_RECENT_PLAYED;
     private String query = "";
+
+    // Cover & nama resmi otomatis (katalog SteamGridDB + Steam). Ubah ke false untuk mematikan pengambilan otomatis.
+    private static final boolean AUTO_FETCH_COVERS = true;
+    private final android.os.Handler uiHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable refreshRunnable = this::applyFilter;
+
+    private void scheduleRefresh() {
+        uiHandler.removeCallbacks(refreshRunnable);
+        uiHandler.postDelayed(refreshRunnable, 800);
+    }
+
+    @Override
+    public void onDestroyView() {
+        uiHandler.removeCallbacks(refreshRunnable);
+        super.onDestroyView();
+    }
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -191,6 +208,10 @@ public class ShortcutsFragment extends Fragment {
 
         allShortcuts = shortcuts;
         applyFilter();
+
+        if (AUTO_FETCH_COVERS && getContext() != null) {
+            GameMetaManager.autoResolve(getContext(), allShortcuts, this::scheduleRefresh);
+        }
     }
 
     // ---------------------------------------------------------------
@@ -335,7 +356,8 @@ public class ShortcutsFragment extends Fragment {
         if (recyclerView == null || getContext() == null) return;
         ArrayList<Shortcut> list = new ArrayList<>();
         for (Shortcut s : allShortcuts) {
-            if (query.isEmpty() || (s.name != null && s.name.toLowerCase().contains(query))) list.add(s);
+            if (query.isEmpty() || displayName(s).toLowerCase().contains(query)
+                    || (s.name != null && s.name.toLowerCase().contains(query))) list.add(s);
         }
         Collections.sort(list, comparatorFor(sortMode));
         recyclerView.setAdapter(new ShortcutsAdapter(list));
@@ -358,15 +380,18 @@ public class ShortcutsFragment extends Fragment {
                     c = Long.compare(b.file.lastModified(), a.file.lastModified());
                     break;
                 case SORT_NAME_ZA:
-                    return safeName(b).compareToIgnoreCase(safeName(a));
+                    return displayName(b).compareToIgnoreCase(displayName(a));
                 default:
-                    return safeName(a).compareToIgnoreCase(safeName(b));
+                    return displayName(a).compareToIgnoreCase(displayName(b));
             }
-            return c != 0 ? c : safeName(a).compareToIgnoreCase(safeName(b));
+            return c != 0 ? c : displayName(a).compareToIgnoreCase(displayName(b));
         };
     }
 
-    private static String safeName(Shortcut s) {
+    // Judul resmi (dari katalog / Steam) bila ada, jika tidak pakai nama shortcut
+    private static String displayName(Shortcut s) {
+        String title = s.getExtra("gameTitle");
+        if (title != null && !title.isEmpty()) return title;
         return s.name == null ? "" : s.name;
     }
 
@@ -460,6 +485,8 @@ public class ShortcutsFragment extends Fragment {
                 Bitmap bitmap = decodeScaled(appContext, uri, 640);
                 if (bitmap != null) {
                     target.saveCustomCoverArt(bitmap);
+                    target.putExtra("coverSource", "user");
+                    target.saveData();
                     ok = target.getCoverArt() != null;
                 }
             }
@@ -576,9 +603,9 @@ public class ShortcutsFragment extends Fragment {
                 if (item.icon != null) holder.imageView.setImageBitmap(item.icon);
                 else holder.imageView.setImageDrawable(null);
             }
-            holder.title.setText(item.name);
+            holder.title.setText(displayName(item));
             holder.shortcut = item;
-            applyMarquee(holder.title, item.name, item.file.getPath().equals(selectedPath));
+            applyMarquee(holder.title, displayName(item), item.file.getPath().equals(selectedPath));
             boolean land = getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
             setMargins(holder.title, dp(8), dp(land ? 8 : 6), dp(4), 0);
             setMargins(holder.subtitle, dp(8), dp(land ? 6 : 1), dp(4), dp(land ? 6 : 1));
@@ -604,7 +631,7 @@ public class ShortcutsFragment extends Fragment {
                 RecyclerView.ViewHolder vh = recyclerView.getChildViewHolder(recyclerView.getChildAt(i));
                 if (vh instanceof ViewHolder) {
                     ViewHolder holder = (ViewHolder)vh;
-                    if (holder.shortcut != null) applyMarquee(holder.title, holder.shortcut.name, holder.shortcut.file.getPath().equals(selectedPath));
+                    if (holder.shortcut != null) applyMarquee(holder.title, displayName(holder.shortcut), holder.shortcut.file.getPath().equals(selectedPath));
                 }
             }
         }
