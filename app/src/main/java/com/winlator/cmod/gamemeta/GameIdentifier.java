@@ -26,6 +26,7 @@ public class GameIdentifier {
         public int steamAppId;
         public String steamName;               // nama resmi dari appmanifest bila ada
         public String source = "";
+        public String userName;                // nama yang diketik pengguna di dialog shortcut (petunjuk paling kuat)
         public String exeName;                 // mis. speed.exe (untuk membedakan versi game)
         public final List<String> names = new ArrayList<>();   // kandidat nama, urut dari yang paling tepercaya
 
@@ -55,6 +56,11 @@ public class GameIdentifier {
 
     public static Hint identify(Shortcut sc) {
         Hint hint = new Hint();
+        String typed = sc.getExtra("nameHint");
+        if (typed != null && !typed.trim().isEmpty()) {
+            hint.userName = typed.trim();
+            hint.addName(hint.userName);
+        }
         WinPath wp = parseWinPath(sc.path);
         if (wp != null) hint.exeName = wp.exeName;
         File exe = wp != null ? resolveExe(sc, wp) : null;

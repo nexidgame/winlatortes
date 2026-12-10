@@ -143,7 +143,7 @@ public class GameMetaManager {
             if (cover == null) return false;   // gagal unduh (mis. offline): coba lagi nanti
         }
 
-        s.putExtra("gameTitle", cleanTitle(entry.title));
+        if (!"user".equals(s.getExtra("titleSource"))) s.putExtra("gameTitle", cleanTitle(entry.title));
         s.putExtra("steamAppId", entry.steam > 0 ? String.valueOf(entry.steam) : null);
         s.putExtra("metaSource", "catalog");
         s.putExtra("metaStatus", "ok");
@@ -158,7 +158,7 @@ public class GameMetaManager {
 
     /** Terapkan game Steam: judul resmi + cover Steam (cover buatan pengguna tidak ditimpa kecuali overwriteCover). */
     public static void applyApp(Context context, Shortcut s, SteamClient.App app, String source, boolean overwriteCover) {
-        s.putExtra("gameTitle", cleanTitle(app.name));
+        if (!"user".equals(s.getExtra("titleSource"))) s.putExtra("gameTitle", cleanTitle(app.name));
         s.putExtra("steamAppId", String.valueOf(app.id));
         s.putExtra("metaSource", source);
         s.putExtra("metaStatus", "ok");

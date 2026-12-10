@@ -68,7 +68,7 @@ public class ShortcutSettingsDialog extends ContentDialog {
         super(fragment.getContext(), R.layout.shortcut_settings_dialog);
         this.fragment = fragment;
         this.shortcut = shortcut;
-        setTitle(shortcut.name);
+        setTitle(displayTitle(shortcut));
         setIcon(R.drawable.icon_settings);
 
         // Initialize the ContentsManager
@@ -100,7 +100,7 @@ public class ShortcutSettingsDialog extends ContentDialog {
         tvGraphicsDriverVersion = findViewById(R.id.TVGraphicsDriverVersion);
 
         final EditText etName = findViewById(R.id.ETName);
-        etName.setText(shortcut.name);
+        etName.setText(displayTitle(shortcut));
 
         final EditText etExecArgs = findViewById(R.id.ETExecArgs);
         etExecArgs.setText(shortcut.getExtra("execArgs"));
@@ -423,7 +423,7 @@ public class ShortcutSettingsDialog extends ContentDialog {
 
         setOnConfirmCallback(() -> {
             String name = etName.getText().toString().trim();
-            boolean nameChanged = !shortcut.name.equals(name) && !name.isEmpty();
+            boolean nameChanged = !name.equals(displayTitle(shortcut));
 
             String graphicsDriver = StringUtils.parseIdentifier(sGraphicsDriver.getSelectedItem());
             String displayDriver = StringUtils.parseIdentifier(sDisplayDriver.getSelectedItem());
@@ -506,13 +506,15 @@ public class ShortcutSettingsDialog extends ContentDialog {
             String cpuList = cpuListView.getCheckedCPUListAsString();
             shortcut.putExtra("cpuList", cpuList);
 
+            // Nama yang tampil (judul kartu) diatur terpisah dari nama file. Nama file TIDAK diubah supaya waktu main
+            // dan cover (yang memakai nama file sebagai kunci) tetap utuh.
+            if (nameChanged) applyDisplayName(name);
+
             // Save all changes to the shortcut
             shortcut.saveData();
 
-            // Last, handle renaming if the name has changed
-            if (nameChanged) {
-                renameShortcut(name);
-            }
+            // Muat ulang daftar; cover dicari ulang memakai nama baru
+            if (nameChanged) afterDisplayNameChanged(name);
         });
     }
 
@@ -655,6 +657,43 @@ public class ShortcutSettingsDialog extends ContentDialog {
         if (extraValue.isEmpty() && containerValue.equals(newValue))
             return;
         shortcut.putExtra(extraName, newValue);
+    }
+
+    // Judul yang tampil: judul resmi / yang Anda ketik bila ada, jika tidak nama file shortcut
+    private static String displayTitle(Shortcut shortcut) {
+        String title = shortcut.getExtra("gameTitle");
+        return title != null && !title.isEmpty() ? title : shortcut.name;
+    }
+
+    // Kosong = kembali ke judul otomatis; isi = judul pilihan Anda (tidak ditimpa pencarian otomatis)
+    private void applyDisplayName(String name) {
+        if (name.isEmpty()) {
+            shortcut.putExtra("gameTitle", null);
+            shortcut.putExtra("titleSource", null);
+            shortcut.putExtra("nameHint", null);
+        }
+        else {
+            shortcut.putExtra("gameTitle", name);
+            shortcut.putExtra("titleSource", "user");
+            shortcut.putExtra("nameHint", name);   // dipakai sebagai petunjuk pencocokan cover ke katalog
+        }
+        // paksa pengenalan ulang pada pemuatan daftar berikutnya
+        shortcut.putExtra("metaStatus", null);
+        shortcut.putExtra("metaChecked", null);
+    }
+
+    private void afterDisplayNameChanged(String name) {
+        String label = name.isEmpty() ? shortcut.name : name;
+        fragment.loadShortcutsList();
+        try {
+            if (shortcut.icon != null) {
+                fragment.updateShortcutOnScreen(label, label, shortcut.container.id, shortcut.file.getAbsolutePath(),
+                        Icon.createWithBitmap(shortcut.icon), shortcut.getExtra("uuid"));
+            }
+        }
+        catch (Exception e) {
+            Log.e("ShortcutSettingsDialog", "Failed to update pinned shortcut label", e);
+        }
     }
 
     private void renameShortcut(String newName) {

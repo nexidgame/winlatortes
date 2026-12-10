@@ -22,7 +22,7 @@ import java.util.Locale;
  */
 public class CoverCatalog {
     // GANTI dengan alamat catalog.json di repo katalog Anda (repo harus publik)
-    public static final String CATALOG_URL = "https://raw.githubusercontent.com/nexidgame/winlator_thumbs/main/catalog.json";
+    public static final String CATALOG_URL = "https://raw.githubusercontent.com/GANTI_USER/GANTI_REPO/main/catalog.json";
 
     private static final String TAG = "CoverCatalog";
     private static final long REFRESH_MS = 12L * 60 * 60 * 1000;
@@ -113,6 +113,18 @@ public class CoverCatalog {
     /** Cocokkan game: 1) Steam appid, 2) nama exe yang khas, 3) judul/alias yang sangat mirip. */
     public static synchronized Entry match(GameIdentifier.Hint hint) {
         if (!isAvailable()) return null;
+
+        // Nama yang diketik pengguna didahulukan: judul/alias katalog yang sangat mirip
+        if (hint.userName != null && !hint.userName.isEmpty()) {
+            Entry byName = null;
+            double bestScore = 0;
+            for (Entry e : entries) {
+                double score = GameMetaManager.similarity(hint.userName, e.title);
+                for (String alias : e.aliases) score = Math.max(score, GameMetaManager.similarity(hint.userName, alias));
+                if (score > bestScore) { byName = e; bestScore = score; }
+            }
+            if (byName != null && bestScore >= 0.9) return byName;
+        }
 
         if (hint.steamAppId > 0) {
             for (Entry e : entries) if (e.steam == hint.steamAppId) return e;
