@@ -639,6 +639,7 @@ public class ShortcutsFragment extends Fragment {
         private void selectGame(Shortcut shortcut) {
             String path = shortcut.file.getPath();
             if (path.equals(selectedPath)) return;
+            String oldPath = selectedPath;
             selectedPath = path;
             prefs().edit().putString(PREF_MARQUEE, path).apply();
 
@@ -647,7 +648,9 @@ public class ShortcutsFragment extends Fragment {
                 RecyclerView.ViewHolder vh = recyclerView.getChildViewHolder(recyclerView.getChildAt(i));
                 if (vh instanceof ViewHolder) {
                     ViewHolder holder = (ViewHolder)vh;
-                    if (holder.shortcut != null) applyMarquee(holder.title, displayName(holder.shortcut), holder.shortcut.file.getPath().equals(selectedPath));
+                    String cardPath = holder.shortcut != null ? holder.shortcut.file.getPath() : null;
+                    // hanya kartu lama dan kartu baru yang diproses, yang lain dibiarkan
+                    if (cardPath != null && (cardPath.equals(path) || cardPath.equals(oldPath))) applyMarquee(holder.title, displayName(holder.shortcut), holder.shortcut.file.getPath().equals(selectedPath));
                 }
             }
         }
