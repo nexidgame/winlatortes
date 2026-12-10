@@ -17,6 +17,7 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Rect;
 import android.os.Environment;
+import android.os.SystemClock;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.text.TextUtils;
@@ -232,13 +233,45 @@ public class ShortcutsFragment extends Fragment {
         }
     }
 
-    // Teks berjalan hanya untuk kartu terpilih; kartu lain dipotong dengan "..." seperti biasa
-    private static void applyMarquee(TextView title, boolean on) {
+    // Teks berjalan tanpa jeda hanya untuk kartu terpilih; kartu lain dipotong dengan "..."
+    private static void applyMarquee(final TextView title, final String name, boolean on) {
+        title.setTag(null);   // hentikan animasi sebelumnya
         title.setSingleLine(true);
-        title.setHorizontallyScrolling(true);
-        title.setEllipsize(on ? TextUtils.TruncateAt.MARQUEE : TextUtils.TruncateAt.END);
-        title.setMarqueeRepeatLimit(-1);
-        title.setSelected(on);
+        title.setHorizontallyScrolling(on);
+        title.setEllipsize(on ? null : TextUtils.TruncateAt.END);
+        title.setText(name);
+        title.scrollTo(0, 0);
+        title.setHorizontalFadingEdgeEnabled(on);   // tepi teks memudar seperti di video
+        title.setFadingEdgeLength(Math.round(16 * title.getResources().getDisplayMetrics().density));
+        if (!on) return;
+
+        Runnable scroller = new Runnable() {
+            private float loop = 0;
+            private long start;
+
+            @Override
+            public void run() {
+                if (title.getTag() != this) return;
+                if (loop == 0) {
+                    int space = title.getWidth() - title.getCompoundPaddingLeft() - title.getCompoundPaddingRight();
+                    if (space > 0) {
+                        if (title.getPaint().measureText(name) <= space) return;   // nama pendek, diam saja
+                        // jarak antar pengulangan sekitar 32dp
+                        int spaces = Math.max(1, Math.round(32 * title.getResources().getDisplayMetrics().density / title.getPaint().measureText(" ")));
+                        String gap = new String(new char[spaces]).replace('\0', ' ');
+                        loop = title.getPaint().measureText(name + gap);
+                        title.setText(name + gap + name);
+                        start = SystemClock.uptimeMillis();
+                    }
+                } else {
+                    float speed = 30 * title.getResources().getDisplayMetrics().density / 1000f;   // 30dp per detik
+                    title.scrollTo((int)(((SystemClock.uptimeMillis() - start) * speed) % loop), 0);
+                }
+                title.postOnAnimation(this);
+            }
+        };
+        title.setTag(scroller);
+        title.post(scroller);
     }
 
     private int dp(float value) {
@@ -504,7 +537,7 @@ public class ShortcutsFragment extends Fragment {
             holder.menuButton.setOnClickListener(null);
             holder.innerArea.setOnClickListener(null);
             holder.innerArea.setOnTouchListener(null);
-            holder.title.setSelected(false);
+            holder.title.setTag(null);
             holder.shortcut = null;
             super.onViewRecycled(holder);
         }
@@ -529,7 +562,7 @@ public class ShortcutsFragment extends Fragment {
             }
             holder.title.setText(item.name);
             holder.shortcut = item;
-            applyMarquee(holder.title, item.file.getPath().equals(selectedPath));
+            applyMarquee(holder.title, item.name, item.file.getPath().equals(selectedPath));
             boolean land = getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
             setMargins(holder.title, dp(8), dp(land ? 8 : 6), dp(4), 0);
             setMargins(holder.subtitle, dp(8), dp(land ? 6 : 1), dp(4), dp(land ? 6 : 1));
@@ -555,7 +588,7 @@ public class ShortcutsFragment extends Fragment {
                 RecyclerView.ViewHolder vh = recyclerView.getChildViewHolder(recyclerView.getChildAt(i));
                 if (vh instanceof ViewHolder) {
                     ViewHolder holder = (ViewHolder)vh;
-                    if (holder.shortcut != null) applyMarquee(holder.title, holder.shortcut.file.getPath().equals(selectedPath));
+                    if (holder.shortcut != null) applyMarquee(holder.title, holder.shortcut.name, holder.shortcut.file.getPath().equals(selectedPath));
                 }
             }
         }
