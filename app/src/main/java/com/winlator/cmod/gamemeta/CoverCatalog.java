@@ -121,7 +121,7 @@ public class CoverCatalog {
             for (Entry e : entries) {
                 double score = GameMetaManager.similarity(hint.userName, e.title);
                 for (String alias : e.aliases) score = Math.max(score, GameMetaManager.similarity(hint.userName, alias));
-                if (score > bestScore) { byName = e; bestScore = score; }
+                if (better(score, e, bestScore, byName, hint.exeName)) { byName = e; bestScore = score; }
             }
             if (byName != null && bestScore >= 0.9) return byName;
         }
@@ -146,9 +146,23 @@ public class CoverCatalog {
         double bestScore = 0;
         for (Entry e : entries) {
             double score = bestNameScore(hint, e);
-            if (score > bestScore) { best = e; bestScore = score; }
+            if (better(score, e, bestScore, best, hint.exeName)) { best = e; bestScore = score; }
         }
         return bestScore >= 0.9 ? best : null;
+    }
+
+    // Entri yang mencantumkan exe tapi exe game ini tidak termasuk di dalamnya kemungkinan versi game yang lain
+    // (mis. NFS Most Wanted 2005 yang ber-exe speed.exe vs versi 2012). Pada skor yang sama, yang tidak bentrok menang.
+    private static boolean exeConflict(Entry e, String exeName) {
+        if (e.exe.isEmpty()) return false;
+        return exeName == null || !e.exe.contains(exeName.toLowerCase(Locale.ROOT));
+    }
+
+    private static boolean better(double score, Entry e, double bestScore, Entry best, String exeName) {
+        if (best == null) return score > 0;
+        if (score > bestScore + 1e-9) return true;
+        if (Math.abs(score - bestScore) <= 1e-9) return exeConflict(best, exeName) && !exeConflict(e, exeName);
+        return false;
     }
 
     private static double bestNameScore(GameIdentifier.Hint hint, Entry e) {
