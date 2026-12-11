@@ -29,7 +29,6 @@ import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewTreeObserver;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
@@ -264,18 +263,7 @@ public class ShortcutsFragment extends Fragment {
         title.setEllipsize(null);   // tanpa "..."
         title.setText(name);
         title.scrollTo(0, 0);
-        // Pasang pudar saat itu juga supaya tidak hilang satu frame (kedipan di ujung kanan)
-        fadeRight(title, 0);
-        if (title.getWidth() == 0) {   // kartu baru, belum diukur: pasang tepat sebelum digambar
-            title.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
-                @Override
-                public boolean onPreDraw() {
-                    title.getViewTreeObserver().removeOnPreDrawListener(this);
-                    fadeRight(title, 0);
-                    return true;
-                }
-            });
-        }
+        title.getPaint().setShader(null);
 
         Runnable scroller = new Runnable() {
             private float loop = 0;
@@ -315,11 +303,7 @@ public class ShortcutsFragment extends Fragment {
     // Pudar hanya di sisi kanan, dan hanya kalau namanya lebih panjang dari tempatnya
     private static void fadeRight(TextView title, int scrollX) {
         int space = title.getWidth() - title.getCompoundPaddingLeft() - title.getCompoundPaddingRight();
-        if (space <= 0 || title.getPaint().measureText(title.getText().toString()) <= space) {
-            title.getPaint().setShader(null);
-            title.invalidate();
-            return;
-        }
+        if (space <= 0 || title.getPaint().measureText(title.getText().toString()) <= space) return;
         float end = scrollX + space;
         float fade = 16 * title.getResources().getDisplayMetrics().density;
         int color = title.getCurrentTextColor();
