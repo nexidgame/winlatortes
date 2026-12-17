@@ -40,9 +40,14 @@ import android.widget.PopupMenu;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.documentfile.provider.DocumentFile;
 import androidx.fragment.app.Fragment;
 import androidx.preference.PreferenceManager;
@@ -51,7 +56,6 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.navigation.NavigationView;
 import com.winlator.cmod.R;
-import com.winlator.cmod.gamemeta.GameMetaManager;
 import com.winlator.cmod.container.Container;
 import com.winlator.cmod.container.ContainerManager;
 import com.winlator.cmod.container.Shortcut;
@@ -115,26 +119,16 @@ public class ShortcutsFragment extends Fragment {
     private int sortMode = SORT_RECENT_PLAYED;
     private String query = "";
 
-    // Cover & nama resmi otomatis (katalog SteamGridDB + Steam). Ubah ke false untuk mematikan pengambilan otomatis.
-    private static final boolean AUTO_FETCH_COVERS = true;
-    private final android.os.Handler uiHandler = new android.os.Handler(android.os.Looper.getMainLooper());
-    private final Runnable refreshRunnable = this::applyFilter;
-
-    private void scheduleRefresh() {
-        uiHandler.removeCallbacks(refreshRunnable);
-        uiHandler.postDelayed(refreshRunnable, 800);
-    }
-
-    @Override
-    public void onDestroyView() {
-        uiHandler.removeCallbacks(refreshRunnable);
-        super.onDestroyView();
-    }
+    // Mode layar penuh "< My Games"
+    private static final String STATE_FULL = "gl_full_mode";
+    private boolean fullMode = false;
+    private OnBackPressedCallback fullBack;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setHasOptionsMenu(false);
+        if (savedInstanceState != null) fullMode = savedInstanceState.getBoolean(STATE_FULL, false);
     }
 
     @Override
@@ -143,11 +137,58 @@ public class ShortcutsFragment extends Fragment {
         manager = new ContainerManager(getContext());
         loadShortcutsList();
         ((AppCompatActivity)getActivity()).getSupportActionBar().setTitle(R.string.shortcuts);
+
+        // Tombol kembali HP: keluar dari mode penuh dulu
+        fullBack = new OnBackPressedCallback(fullMode) {
+            @Override public void handleOnBackPressed() { setFullMode(false); }
+        };
+        requireActivity().getOnBackPressedDispatcher().addCallback(getViewLifecycleOwner(), fullBack);
+        titleText.setOnClickListener(v -> setFullMode(!fullMode));
+        if (fullMode) setFullMode(true);
+    }
+
+    private void setFullMode(boolean full) {
+        fullMode = full;
+        if (fullBack != null) fullBack.setEnabled(full);
+        titleText.setCompoundDrawablesRelativeWithIntrinsicBounds(full ? R.drawable.ic_gl_back : 0, 0, 0, 0);
+        titleText.setCompoundDrawablePadding(dp(6));
+        applySystemBars(full);
+    }
+
+    // Sembunyikan / tampilkan bar atas aplikasi dan bar sistem
+    private void applySystemBars(boolean full) {
+        AppCompatActivity activity = (AppCompatActivity)getActivity();
+        if (activity == null) return;
+        ActionBar bar = activity.getSupportActionBar();
+        if (bar != null) {
+            if (full) bar.hide();
+            else bar.show();
+        }
+        WindowInsetsControllerCompat insets = WindowCompat.getInsetsController(activity.getWindow(), activity.getWindow().getDecorView());
+        if (full) {
+            insets.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            insets.hide(WindowInsetsCompat.Type.systemBars());
+        }
+        else insets.show(WindowInsetsCompat.Type.systemBars());
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putBoolean(STATE_FULL, fullMode);
+    }
+
+    @Override
+    public void onDestroyView() {
+        // Pindah ke menu lain: kembalikan bar seperti semula
+        if (fullMode) applySystemBars(false);
+        super.onDestroyView();
     }
 
     @Override
     public void onResume() {
         super.onResume();
+        if (fullMode) applySystemBars(true);
         // Kembali dari game: segarkan urutan & teks waktu main
         if (manager != null && recyclerView != null) applyFilter();
     }
@@ -208,10 +249,6 @@ public class ShortcutsFragment extends Fragment {
 
         allShortcuts = shortcuts;
         applyFilter();
-
-        if (AUTO_FETCH_COVERS && getContext() != null) {
-            GameMetaManager.autoResolve(getContext(), allShortcuts, this::scheduleRefresh);
-        }
     }
 
     // ---------------------------------------------------------------
@@ -356,8 +393,7 @@ public class ShortcutsFragment extends Fragment {
         if (recyclerView == null || getContext() == null) return;
         ArrayList<Shortcut> list = new ArrayList<>();
         for (Shortcut s : allShortcuts) {
-            if (query.isEmpty() || displayName(s).toLowerCase().contains(query)
-                    || (s.name != null && s.name.toLowerCase().contains(query))) list.add(s);
+            if (query.isEmpty() || (s.name != null && s.name.toLowerCase().contains(query))) list.add(s);
         }
         Collections.sort(list, comparatorFor(sortMode));
         recyclerView.setAdapter(new ShortcutsAdapter(list));
@@ -380,18 +416,15 @@ public class ShortcutsFragment extends Fragment {
                     c = Long.compare(b.file.lastModified(), a.file.lastModified());
                     break;
                 case SORT_NAME_ZA:
-                    return displayName(b).compareToIgnoreCase(displayName(a));
+                    return safeName(b).compareToIgnoreCase(safeName(a));
                 default:
-                    return displayName(a).compareToIgnoreCase(displayName(b));
+                    return safeName(a).compareToIgnoreCase(safeName(b));
             }
-            return c != 0 ? c : displayName(a).compareToIgnoreCase(displayName(b));
+            return c != 0 ? c : safeName(a).compareToIgnoreCase(safeName(b));
         };
     }
 
-    // Judul resmi (dari katalog / Steam) bila ada, jika tidak pakai nama shortcut
-    private static String displayName(Shortcut s) {
-        String title = s.getExtra("gameTitle");
-        if (title != null && !title.isEmpty()) return title;
+    private static String safeName(Shortcut s) {
         return s.name == null ? "" : s.name;
     }
 
@@ -485,8 +518,6 @@ public class ShortcutsFragment extends Fragment {
                 Bitmap bitmap = decodeScaled(appContext, uri, 640);
                 if (bitmap != null) {
                     target.saveCustomCoverArt(bitmap);
-                    target.putExtra("coverSource", "user");
-                    target.saveData();
                     ok = target.getCoverArt() != null;
                 }
             }
@@ -603,9 +634,9 @@ public class ShortcutsFragment extends Fragment {
                 if (item.icon != null) holder.imageView.setImageBitmap(item.icon);
                 else holder.imageView.setImageDrawable(null);
             }
-            holder.title.setText(displayName(item));
+            holder.title.setText(item.name);
             holder.shortcut = item;
-            applyMarquee(holder.title, displayName(item), item.file.getPath().equals(selectedPath));
+            applyMarquee(holder.title, item.name, item.file.getPath().equals(selectedPath));
             boolean land = getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
             setMargins(holder.title, dp(8), dp(land ? 8 : 6), dp(4), 0);
             setMargins(holder.subtitle, dp(8), dp(land ? 6 : 1), dp(4), dp(land ? 6 : 1));
@@ -634,7 +665,7 @@ public class ShortcutsFragment extends Fragment {
                     ViewHolder holder = (ViewHolder)vh;
                     String cardPath = holder.shortcut != null ? holder.shortcut.file.getPath() : null;
                     // hanya kartu lama dan kartu baru yang diproses, yang lain dibiarkan
-                    if (cardPath != null && (cardPath.equals(path) || cardPath.equals(oldPath))) applyMarquee(holder.title, displayName(holder.shortcut), holder.shortcut.file.getPath().equals(selectedPath));
+                    if (cardPath != null && (cardPath.equals(path) || cardPath.equals(oldPath))) applyMarquee(holder.title, holder.shortcut.name, holder.shortcut.file.getPath().equals(selectedPath));
                 }
             }
         }
