@@ -190,24 +190,35 @@ public class ShortcutsFragment extends Fragment {
             else bar.show();
         }
         android.view.Window window = activity.getWindow();
+        // Landscape: atas penuh. Portrait: status bar tetap ada. Navigasi HP selalu tampil.
+        boolean landscape = getResources().getConfiguration().orientation
+            == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        boolean topFull = full && landscape;
         // Pakai juga area kamera/poni, dan jangan sisakan ruang untuk bar sistem
         if (android.os.Build.VERSION.SDK_INT >= 28) {
             android.view.WindowManager.LayoutParams params = window.getAttributes();
-            params.layoutInDisplayCutoutMode = full
+            params.layoutInDisplayCutoutMode = topFull
                 ? android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
                 : android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT;
             window.setAttributes(params);
         }
-        WindowCompat.setDecorFitsSystemWindows(window, !full);
         View root = getView();
-        if (full && root != null) root.post(this::removeTopSpace);
+        if (topFull && root != null) root.post(this::removeTopSpace);
         else restoreTopSpace();
         WindowInsetsControllerCompat insets = WindowCompat.getInsetsController(activity.getWindow(), activity.getWindow().getDecorView());
-        if (full) {
+        insets.show(WindowInsetsCompat.Type.navigationBars());
+        if (topFull) {
             insets.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-            insets.hide(WindowInsetsCompat.Type.systemBars());
+            insets.hide(WindowInsetsCompat.Type.statusBars());
         }
-        else insets.show(WindowInsetsCompat.Type.systemBars());
+        else insets.show(WindowInsetsCompat.Type.statusBars());
+    }
+
+    @Override
+    public void onConfigurationChanged(@NonNull android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        // HP diputar: atur ulang bar sesuai orientasi
+        if (fullMode) applySystemBars(true);
     }
 
     private void removeTopSpace() {
