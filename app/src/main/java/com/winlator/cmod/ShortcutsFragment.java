@@ -221,9 +221,48 @@ public class ShortcutsFragment extends Fragment {
         if (fullMode) applySystemBars(true);
     }
 
+    // Latar asli jendela & induk tampilan, untuk dikembalikan
+    private final java.util.Map<View, android.graphics.drawable.Drawable> savedBackgrounds = new java.util.HashMap<>();
+    private final java.util.Map<androidx.drawerlayout.widget.DrawerLayout, android.graphics.drawable.Drawable> savedStatusBg = new java.util.HashMap<>();
+    private android.graphics.drawable.Drawable savedWindowBg;
+
+    // Sisi kiri (area poni) disamakan dengan latar tengah
+    private void blendSideArea(View root) {
+        if (savedWindowBg != null || root.getBackground() == null) return;
+        android.view.Window window = requireActivity().getWindow();
+        View decor = window.getDecorView();
+        savedWindowBg = decor.getBackground();
+        window.setBackgroundDrawable(root.getBackground().getConstantState().newDrawable());
+        for (android.view.ViewParent p = root.getParent(); p instanceof View && p != decor; p = p.getParent()) {
+            View v = (View)p;
+            savedBackgrounds.put(v, v.getBackground());
+            v.setBackground(null);
+            if (v instanceof androidx.drawerlayout.widget.DrawerLayout) {
+                androidx.drawerlayout.widget.DrawerLayout drawer = (androidx.drawerlayout.widget.DrawerLayout)v;
+                savedStatusBg.put(drawer, drawer.getStatusBarBackgroundDrawable());
+                drawer.setStatusBarBackground((android.graphics.drawable.Drawable)null);
+            }
+        }
+    }
+
+    private void restoreSideArea() {
+        if (savedWindowBg == null || getActivity() == null) return;
+        getActivity().getWindow().setBackgroundDrawable(savedWindowBg);
+        for (java.util.Map.Entry<View, android.graphics.drawable.Drawable> e : savedBackgrounds.entrySet()) {
+            e.getKey().setBackground(e.getValue());
+        }
+        for (java.util.Map.Entry<androidx.drawerlayout.widget.DrawerLayout, android.graphics.drawable.Drawable> e : savedStatusBg.entrySet()) {
+            e.getKey().setStatusBarBackground(e.getValue());
+        }
+        savedBackgrounds.clear();
+        savedStatusBg.clear();
+        savedWindowBg = null;
+    }
+
     private void removeTopSpace() {
         View root = getView();
         if (!fullMode || root == null) return;
+        blendSideArea(root);
         for (android.view.ViewParent p = root.getParent(); p instanceof View; p = p.getParent()) {
             View v = (View)p;
             android.view.ViewGroup.LayoutParams lp = v.getLayoutParams();
@@ -242,6 +281,7 @@ public class ShortcutsFragment extends Fragment {
     }
 
     private void restoreTopSpace() {
+        restoreSideArea();
         for (java.util.Map.Entry<View, int[]> entry : savedTop.entrySet()) {
             View v = entry.getKey();
             int[] old = entry.getValue();
