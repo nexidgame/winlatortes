@@ -157,6 +157,7 @@ public class ShortcutsFragment extends Fragment {
         };
         requireActivity().getOnBackPressedDispatcher().addCallback(getViewLifecycleOwner(), fullBack);
         titleText.setOnClickListener(v -> setFullMode(!fullMode));
+        applyLibraryBackground();
         if (fullMode) setFullMode(true);
     }
 
@@ -166,6 +167,17 @@ public class ShortcutsFragment extends Fragment {
         titleText.setCompoundDrawablesRelativeWithIntrinsicBounds(full ? R.drawable.ic_gl_back : 0, 0, 0, 0);
         titleText.setCompoundDrawablePadding(dp(6));
         applySystemBars(full);
+    }
+
+    // Latar gradasi yang sama untuk mode biasa dan penuh, di tema gelap maupun terang
+    private void applyLibraryBackground() {
+        View root = getView();
+        if (root == null) return;
+        int title = titleText.getCurrentTextColor();
+        boolean darkTheme = android.graphics.Color.red(title) > 128;
+        root.setBackground(new android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            darkTheme ? new int[]{0xFF2A2A2A, 0xFF0F0F10} : new int[]{0xFFF7F7F8, 0xFFE9E9EC}));
     }
 
     // Sembunyikan / tampilkan bar atas aplikasi dan bar sistem
